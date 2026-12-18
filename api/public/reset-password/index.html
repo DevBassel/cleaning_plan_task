@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Reset Password &middot; Cleaning Management</title>
+    <link rel="stylesheet" href="/reset-password/styles.css" />
+    <script src="/reset-password/app.js" defer></script>
+  </head>
+  <body>
+    <main class="page">
+      <div class="brand">
+        <span class="brand-badge" aria-hidden="true">
+          <svg
+            viewBox="0 0 24 24"
+            width="18"
+            height="18"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path
+              d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"
+            />
+            <path d="M20 3v4" />
+            <path d="M22 5h-4" />
+            <path d="M4 17v2" />
+            <path d="M5 18H3" />
+          </svg>
+        </span>
+        <span class="brand-name">Cleaning Management</span>
+      </div>
+
+      <section class="card" aria-live="polite">
+        <noscript>
+          <div class="state-panel">
+            <div class="status-icon status-icon-warning" aria-hidden="true">
+              <svg
+                viewBox="0 0 24 24"
+                width="24"
+                height="24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <circle cx="12" cy="12" r="10" />
+                <line x1="12" y1="8" x2="12" y2="12" />
+                <line x1="12" y1="16" x2="12.01" y2="16" />
+              </svg>
+            </div>
+            <h1>JavaScript required</h1>
+            <p class="subtitle">
+              Please enable JavaScript in your browser to complete your password
+              reset.
+            </p>
+          </div>
+        </noscript>
+
+        <div id="loading-state" class="state-panel">
+          <span class="spinner spinner-lg" aria-hidden="true"></span>
+          <p class="subtitle">Verifying reset link&hellip;</p>
+        </div>
+
+        <div id="form-state" hidden>
+          <header class="card-header">
+            <h1>Set a new password</h1>
+            <p class="subtitle">
+              Choose a strong password for your Cleaning Management account.
+            </p>
+          </header>
+
+          <hr class="divider" />
+
+          <form id="reset-form" class="form" novalidate>
+            <div
+              id="form-error"
+              class="alert alert-error"
+              role="alert"
+              hidden
+            ></div>
+
+            <div class="field">
+              <label for="password">New password</label>
+              <div class="input-wrapper">
+                <input
+                  id="password"
+                  name="password"
+                  type="password"
+                  autocomplete="new-password"
+                  placeholder="Enter your new password"
+                  minlength="8"
+                  maxlength="128"
+                  required
+                  aria-describedby="password-requirements password-error"
+                />
+                <button
+                  type="button"
+                  class="toggle-visibility"
+                  data-target="password"
+                  aria-label="Show password"
+                  aria-pressed="false"
+                >
+                  <svg
+                    class="icon-show"
+                    viewBox="0 0 24 24"
+                    width="18"
+                    height="18"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+                    <circle cx="12" cy="12" r="3" />
+                  </svg>
+                  <svg
+                    class="icon-hide"
+                    viewBox="0 0 24 24"
+                    width="18"
+                    height="18"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                    hidden
+                  >
+                    <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24" />
+                    <path
+                      d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"
+                    />
+                    <path
+                      d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"
+                    />
+                    <line x1="2" y1="2" x2="22" y2="22" />
+                  </svg>
+                </button>
+              </div>
+              <p id="password-error" class="field-error" hidden></p>
+
+              <ul
+                id="password-requirements"
+                class="requirements"
+                aria-label="Password requirements"
+              >
+                <li data-rule="length">
+                  <span class="rule-dot" aria-hidden="true"></span>
+                  <span>8 to 128 characters</span>
+                </li>
+                <li data-rule="uppercase">
+                  <span class="rule-dot" aria-hidden="true"></span>
+                  <span>At least one uppercase letter (A&ndash;Z)</span>
+                </li>
+                <li data-rule="lowercase">
+                  <span class="rule-dot" aria-hidden="true"></span>
+                  <span>At least one lowercase letter (a&ndash;z)</span>
+                </li>
+                <li data-rule="number">
+                  <span class="rule-dot" aria-hidden="true"></span>
+                  <span>At least one number (0&ndash;9)</span>
+                </li>
+              </ul>
+            </div>
+
+            <div class="field">
+              <label for="confirm-password">Confirm new password</label>
+              <div class="input-wrapper">
+                <input
+                  id="confirm-password"
+                  name="confirmPassword"
+                  type="password"
+                  autocomplete="new-password"
+                  placeholder="Re-enter your new password"
+                  minlength="8"
+                  maxlength="128"
+                  required
+                  aria-describedby="confirm-password-error"
+                />
+                <button
+                  type="button"
+                  class="toggle-visibility"
+                  data-target="confirm-password"
+                  aria-label="Show confirm password"
+                  aria-pressed="false"
+                >
+                  <svg
+                    class="icon-show"
+                    viewBox="0 0 24 24"
+                    width="18"
+                    height="18"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+                    <circle cx="12" cy="12" r="3" />
+                  </svg>
+                  <svg
+                    class="icon-hide"
+                    viewBox="0 0 24 24"
+                    width="18"
+                    height="18"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                    hidden
+                  >
+                    <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24" />
+                    <path
+                      d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"
+                    />
+                    <path
+                      d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"
+                    />
+                    <line x1="2" y1="2" x2="22" y2="22" />
+                  </svg>
+                </button>
+              </div>
+              <p id="confirm-password-error" class="field-error" hidden></p>
+            </div>
+
+            <button id="submit-button" class="button-primary" type="submit">
+              <span
+                id="submit-spinner"
+                class="spinner spinner-btn"
+                aria-hidden="true"
+                hidden
+              ></span>
+              <span id="submit-label">Reset password</span>
+            </button>
+          </form>
+        </div>
+
+        <div id="invalid-state" class="state-panel" hidden>
+          <div class="status-icon status-icon-warning" aria-hidden="true">
+            <svg
+              viewBox="0 0 24 24"
+              width="24"
+              height="24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <circle cx="12" cy="12" r="10" />
+              <line x1="12" y1="8" x2="12" y2="12" />
+              <line x1="12" y1="16" x2="12.01" y2="16" />
+            </svg>
+          </div>
+          <h1>Reset link invalid or expired</h1>
+          <p id="invalid-message" class="subtitle">
+            This password reset link is invalid or has expired. Please request a
+            new password reset email from the Cleaning Management app.
+          </p>
+        </div>
+
+        <div id="success-state" class="state-panel" hidden>
+          <div class="status-icon status-icon-success" aria-hidden="true">
+            <svg
+              viewBox="0 0 24 24"
+              width="24"
+              height="24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+              <polyline points="22 4 12 14.01 9 11.01" />
+            </svg>
+          </div>
+          <h1>Password updated</h1>
+          <p id="success-message" class="subtitle">
+            Your password has been reset successfully. You can now sign in with
+            your new password.
+          </p>
+          <p class="helper-note">
+            You can safely close this page and return to the Cleaning Management
+            app.
+          </p>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>

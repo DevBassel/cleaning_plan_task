@@ -1,0 +1,2544 @@
+{
+  "info": {
+    "_postman_id": "6c4e2a90-8b14-4d7a-9d6b-1e2f3a4b5c6d",
+    "name": "Cleaning Plan Manager API",
+    "description": "Postman collection for the Cleaning Plan Manager backend API (OrderKing Egypt) under /api/v1.\n\nIncludes Health, Authentication, Rooms, Cleaning Schedules, Scans, Reports, and Audit endpoints (stateless Supabase Bearer access tokens; no refresh tokens).\n\nQuick start:\n1. Start the API locally (`pnpm dev`) on http://localhost:4000.\n2. Run `Auth > Login (Admin)` for admin endpoints (`Rooms`, `Schedules`, `Scans > Get All Scans`, `Reports`, `Audit`) or `Auth > Login (Staff)` for staff endpoints (`Rooms > Get My Rooms`, `Scans`) — test scripts automatically store `accessToken` (and `staffUserId` on staff login) in collection variables.\n3. Run `Rooms`, `Schedules`, `Scans`, `Reports`, and `Audit` requests using the saved Bearer token and seeded/captured IDs.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:4000",
+      "type": "string"
+    },
+    {
+      "key": "accessToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "staffEmail",
+      "value": "staff1@orderking.local",
+      "type": "string"
+    },
+    {
+      "key": "staffPassword",
+      "value": "DevStaff1#2026!",
+      "type": "string"
+    },
+    {
+      "key": "adminEmail",
+      "value": "admin@orderking.local",
+      "type": "string"
+    },
+    {
+      "key": "adminPassword",
+      "value": "DevAdmin#2026!",
+      "type": "string"
+    },
+    {
+      "key": "registerName",
+      "value": "Salma Tarek",
+      "type": "string"
+    },
+    {
+      "key": "registerEmail",
+      "value": "salma@orderking.local",
+      "type": "string"
+    },
+    {
+      "key": "registerPassword",
+      "value": "StrongPassword1!",
+      "type": "string"
+    },
+    {
+      "key": "staffUserId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "roomId",
+      "value": "10000000-0000-4000-8000-000000000001",
+      "type": "string"
+    },
+    {
+      "key": "roomQrToken",
+      "value": "cpm_dev_f1_main_lobby_8f4c2a1d9e7b3056",
+      "type": "string"
+    },
+    {
+      "key": "scheduleId",
+      "value": "20000000-0000-4000-8000-000000000001",
+      "type": "string"
+    },
+    {
+      "key": "scanId",
+      "value": "30000000-0000-4000-8000-000000000001",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "description": "Application liveness and database connectivity endpoints.",
+      "item": [
+        {
+          "name": "App Health Check",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Returns ok status payload', function () {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.status).to.eql('ok');",
+                  "  pm.expect(body.timestamp).to.be.a('string');",
+                  "  pm.expect(body.environment).to.be.a('string');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/health",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "health"]
+            },
+            "description": "Returns API liveness status, ISO timestamp, and active NODE_ENV."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/health",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "health"]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"status\": \"ok\",\n  \"timestamp\": \"2026-12-17T10:00:00.000Z\",\n  \"environment\": \"development\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Database Health Check",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200 or 503', function () {",
+                  "  pm.expect([200, 503]).to.include(pm.response.code);",
+                  "});",
+                  "if (pm.response.code === 200) {",
+                  "  pm.test('Database is connected', function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.status).to.eql('ok');",
+                  "    pm.expect(body.database).to.eql('connected');",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/health/database",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "health", "database"]
+            },
+            "description": "Lightweight Supabase PostgREST connectivity check."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/health/database",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "health", "database"]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"status\": \"ok\",\n  \"database\": \"connected\",\n  \"timestamp\": \"2026-12-17T10:00:00.000Z\",\n  \"environment\": \"development\"\n}"
+            },
+            {
+              "name": "503 Service Unavailable",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/health/database",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "health", "database"]
+                }
+              },
+              "status": "Service Unavailable",
+              "code": 503,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"statusCode\": 503,\n  \"error\": \"Service Unavailable\",\n  \"message\": \"Database connectivity check failed\"\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Auth",
+      "description": "Supabase-backed authentication endpoints using Bearer access tokens only (no refresh tokens). Role is resolved strictly from public.profiles.",
+      "item": [
+        {
+          "name": "Register (Staff)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 201', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test('Registered user always receives staff role', function () {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.user).to.be.an('object');",
+                  "  pm.expect(body.user.role).to.eql('staff');",
+                  "  pm.expect(body.user.id).to.be.a('string');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"{{registerName}}\",\n  \"email\": \"{{registerEmail}}\",\n  \"password\": \"{{registerPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/register",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "register"]
+            },
+            "description": "Creates a Supabase Auth user and `public.profiles` row with `role: \"staff\"`. Unexpected fields (including `role`) are rejected with 400. Rate limit: 5 requests / 15 minutes."
+          },
+          "response": [
+            {
+              "name": "201 Created",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Salma Tarek\",\n  \"email\": \"salma@orderking.local\",\n  \"password\": \"StrongPassword1!\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/auth/register",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "auth", "register"]
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                }
+              ],
+              "body": "{\n  \"user\": {\n    \"id\": \"33333333-3333-4333-8333-333333333333\",\n    \"email\": \"salma@orderking.local\",\n    \"name\": \"Salma Tarek\",\n    \"role\": \"staff\",\n    \"createdAt\": \"2026-12-17T10:00:00.000Z\",\n    \"updatedAt\": \"2026-12-17T10:00:00.000Z\"\n  }\n}"
+            },
+            {
+              "name": "409 Conflict (Duplicate Email)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Salma Tarek\",\n  \"email\": \"salma@orderking.local\",\n  \"password\": \"StrongPassword1!\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/auth/register",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "auth", "register"]
+                }
+              },
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"statusCode\": 409,\n  \"error\": \"Conflict\",\n  \"message\": \"An account with this email already exists\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Login (Staff)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "const body = pm.response.json();",
+                  "pm.test('Returns accessToken without refreshToken', function () {",
+                  "  pm.expect(body.session).to.be.an('object');",
+                  "  pm.expect(body.session.accessToken).to.be.a('string').and.not.empty;",
+                  "  pm.expect(body.session).to.not.have.property('refreshToken');",
+                  "  pm.expect(body.user.role).to.eql('staff');",
+                  "});",
+                  "if (body.session && body.session.accessToken) {",
+                  "  pm.collectionVariables.set('accessToken', body.session.accessToken);",
+                  "}",
+                  "if (body.user && body.user.id) {",
+                  "  pm.collectionVariables.set('staffUserId', body.user.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{staffEmail}}\",\n  \"password\": \"{{staffPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "login"]
+            },
+            "description": "Authenticates a staff account via Supabase Auth and saves `session.accessToken` to the `accessToken` collection variable. Rate limit: 10 requests / 15 minutes."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"staff1@orderking.local\",\n  \"password\": \"DevStaff1#2026!\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/auth/login",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "auth", "login"]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                }
+              ],
+              "body": "{\n  \"session\": {\n    \"accessToken\": \"<supabase-jwt-access-token>\",\n    \"tokenType\": \"bearer\",\n    \"expiresIn\": 3600,\n    \"expiresAt\": 1800003600\n  },\n  \"user\": {\n    \"id\": \"11111111-1111-4111-8111-111111111111\",\n    \"email\": \"staff1@orderking.local\",\n    \"name\": \"Omar Khaled\",\n    \"role\": \"staff\",\n    \"createdAt\": \"2026-12-17T10:00:00.000Z\",\n    \"updatedAt\": \"2026-12-17T10:00:00.000Z\"\n  }\n}"
+            },
+            {
+              "name": "401 Unauthorized",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"staff1@orderking.local\",\n  \"password\": \"WrongPassword1!\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/auth/login",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "auth", "login"]
+                }
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"statusCode\": 401,\n  \"error\": \"Unauthorized\",\n  \"message\": \"Invalid email or password\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Login (Admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "const body = pm.response.json();",
+                  "pm.test('Returns admin profile and accessToken', function () {",
+                  "  pm.expect(body.session.accessToken).to.be.a('string').and.not.empty;",
+                  "  pm.expect(body.session).to.not.have.property('refreshToken');",
+                  "  pm.expect(body.user.role).to.eql('admin');",
+                  "});",
+                  "if (body.session && body.session.accessToken) {",
+                  "  pm.collectionVariables.set('accessToken', body.session.accessToken);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "login"]
+            },
+            "description": "Authenticates the seeded admin account via Supabase Auth and saves `session.accessToken` to the `accessToken` collection variable."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"admin@orderking.local\",\n  \"password\": \"DevAdmin#2026!\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/auth/login",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "auth", "login"]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                }
+              ],
+              "body": "{\n  \"session\": {\n    \"accessToken\": \"<supabase-jwt-access-token>\",\n    \"tokenType\": \"bearer\",\n    \"expiresIn\": 3600,\n    \"expiresAt\": 1800003600\n  },\n  \"user\": {\n    \"id\": \"22222222-2222-4222-8222-222222222222\",\n    \"email\": \"admin@orderking.local\",\n    \"name\": \"Amina Hassan (Admin)\",\n    \"role\": \"admin\",\n    \"createdAt\": \"2026-12-17T10:00:00.000Z\",\n    \"updatedAt\": \"2026-12-17T10:00:00.000Z\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Forgot Password",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Returns generic non-enumerating message', function () {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.message).to.eql('If an account exists for that email address, password reset instructions have been sent.');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{staffEmail}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/forgot-password",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "forgot-password"]
+            },
+            "description": "Triggers Supabase password recovery. Always returns the exact same 200 response whether or not the account exists. Rate limit: 5 requests / 15 minutes."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"staff1@orderking.local\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/auth/forgot-password",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "auth", "forgot-password"]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                }
+              ],
+              "body": "{\n  \"message\": \"If an account exists for that email address, password reset instructions have been sent.\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Get Current User (Me)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Returns authoritative database profile', function () {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.user).to.be.an('object');",
+                  "  pm.expect(body.user.id).to.be.a('string');",
+                  "  pm.expect(body.user.email).to.be.a('string');",
+                  "  pm.expect(['admin', 'staff']).to.include(body.user.role);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/me",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "me"]
+            },
+            "description": "Verifies the Bearer JWT with Supabase Auth and returns the authoritative `public.profiles` record. Run `Login (Staff)` or `Login (Admin)` first to populate `{{accessToken}}`."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/auth/me",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "auth", "me"]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                }
+              ],
+              "body": "{\n  \"user\": {\n    \"id\": \"11111111-1111-4111-8111-111111111111\",\n    \"email\": \"staff1@orderking.local\",\n    \"name\": \"Omar Khaled\",\n    \"role\": \"staff\",\n    \"createdAt\": \"2026-12-17T10:00:00.000Z\",\n    \"updatedAt\": \"2026-12-17T10:00:00.000Z\"\n  }\n}"
+            },
+            {
+              "name": "401 Unauthorized",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/auth/me",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "auth", "me"]
+                }
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"statusCode\": 401,\n  \"error\": \"Unauthorized\",\n  \"message\": \"Missing or invalid authorization header\"\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Rooms",
+      "description": "Room management (admin) and assigned-room listing with today's cleaning status (staff).",
+      "item": [
+        {
+          "name": "Get My Rooms (Staff)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Returns paginated assigned rooms without qr_token', function () {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.data).to.be.an('array');",
+                  "  pm.expect(body.pagination).to.be.an('object');",
+                  "  body.data.forEach(function (room) {",
+                  "    pm.expect(room).to.not.have.property('qr_token');",
+                  "    pm.expect(['due', 'completed', 'overdue', 'not_due']).to.include(room.today_status);",
+                  "    pm.expect(room.schedules).to.be.an('array');",
+                  "  });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/rooms/my?page=1&limit=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "rooms", "my"],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
+              ]
+            },
+            "description": "Staff-only. Returns active rooms assigned to the authenticated staff member via active schedules, with per-schedule and room-level `today_status`. Never exposes `qr_token`. Run `Auth > Login (Staff)` first."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/rooms/my?page=1&limit=20",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "rooms", "my"],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "1"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "20"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"data\": [\n    {\n      \"id\": \"10000000-0000-4000-8000-000000000001\",\n      \"name\": \"Main Lobby\",\n      \"floor\": \"Floor 1\",\n      \"is_active\": true,\n      \"created_at\": \"2026-12-17T10:00:00.000Z\",\n      \"updated_at\": \"2026-12-17T10:00:00.000Z\",\n      \"today_status\": \"due\",\n      \"schedules\": [\n        {\n          \"id\": \"20000000-0000-4000-8000-000000000001\",\n          \"room_id\": \"10000000-0000-4000-8000-000000000001\",\n          \"assigned_to\": \"11111111-1111-4111-8111-111111111111\",\n          \"frequency\": \"daily\",\n          \"window_start\": \"07:00:00\",\n          \"window_end\": \"08:00:00\",\n          \"start_date\": \"2026-12-01\",\n          \"is_active\": true,\n          \"today_status\": \"due\",\n          \"created_at\": \"2026-12-17T10:00:00.000Z\",\n          \"updated_at\": \"2026-12-17T10:00:00.000Z\"\n        }\n      ]\n    }\n  ],\n  \"pagination\": {\n    \"page\": 1,\n    \"limit\": 20,\n    \"total\": 1,\n    \"totalPages\": 1\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "List Rooms (Admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Returns paginated rooms with qr_token', function () {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.data).to.be.an('array');",
+                  "  pm.expect(body.pagination).to.be.an('object');",
+                  "  if (body.data.length > 0) {",
+                  "    pm.expect(body.data[0].qr_token).to.be.a('string').and.not.empty;",
+                  "  }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/rooms?page=1&limit=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "rooms"],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                },
+                {
+                  "key": "search",
+                  "value": "Lobby",
+                  "disabled": true
+                },
+                {
+                  "key": "floor",
+                  "value": "Floor 1",
+                  "disabled": true
+                },
+                {
+                  "key": "is_active",
+                  "value": "true",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Admin-only. Lists all rooms (active and inactive) including `qr_token`, with pagination, optional `search` (name/floor/ID substring), `floor`, and `is_active` filters. Run `Auth > Login (Admin)` first."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/rooms?page=1&limit=20",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "rooms"],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "1"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "20"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"data\": [\n    {\n      \"id\": \"10000000-0000-4000-8000-000000000001\",\n      \"name\": \"Main Lobby\",\n      \"floor\": \"Floor 1\",\n      \"qr_token\": \"cpm_dev_f1_main_lobby_8f4c2a1d9e7b3056\",\n      \"is_active\": true,\n      \"created_at\": \"2026-12-17T10:00:00.000Z\",\n      \"updated_at\": \"2026-12-17T10:00:00.000Z\"\n    }\n  ],\n  \"pagination\": {\n    \"page\": 1,\n    \"limit\": 20,\n    \"total\": 12,\n    \"totalPages\": 1\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Create Room (Admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 201', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "});",
+                  "const body = pm.response.json();",
+                  "pm.test('Returns created room with generated qr_token', function () {",
+                  "  pm.expect(body.room).to.be.an('object');",
+                  "  pm.expect(body.room.id).to.be.a('string');",
+                  "  pm.expect(body.room.qr_token).to.be.a('string').and.not.empty;",
+                  "  pm.expect(body.room.is_active).to.eql(true);",
+                  "});",
+                  "if (body.room && body.room.id) {",
+                  "  pm.collectionVariables.set('roomId', body.room.id);",
+                  "}",
+                  "if (body.room && body.room.qr_token) {",
+                  "  pm.collectionVariables.set('roomQrToken', body.room.qr_token);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Training Room 4B\",\n  \"floor\": \"Floor 4\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/rooms",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "rooms"]
+            },
+            "description": "Admin-only. Creates a room with a database-generated `qr_token` (rejects client-supplied `qr_token`). Saves `room.id` to `{{roomId}}` and `room.qr_token` to `{{roomQrToken}}`."
+          },
+          "response": [
+            {
+              "name": "201 Created",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Training Room 4B\",\n  \"floor\": \"Floor 4\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/rooms",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "rooms"]
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"room\": {\n    \"id\": \"10000000-0000-4000-8000-000000000099\",\n    \"name\": \"Training Room 4B\",\n    \"floor\": \"Floor 4\",\n    \"qr_token\": \"9f8e7d6c5b4a32109f8e7d6c5b4a32109f8e7d6c5b4a3210\",\n    \"is_active\": true,\n    \"created_at\": \"2026-12-17T10:00:00.000Z\",\n    \"updated_at\": \"2026-12-17T10:00:00.000Z\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Update Room (Admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Returns updated room', function () {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.room).to.be.an('object');",
+                  "  pm.expect(body.room.id).to.be.a('string');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Main Lobby East\",\n  \"floor\": \"Floor 1\",\n  \"is_active\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/rooms/{{roomId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "rooms", "{{roomId}}"]
+            },
+            "description": "Admin-only. Updates `name`, `floor`, and/or `is_active` without modifying `qr_token`. Rejects direct `qr_token` injection."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Main Lobby East\",\n  \"floor\": \"Floor 1\",\n  \"is_active\": true\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/rooms/{{roomId}}",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "rooms", "{{roomId}}"]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"room\": {\n    \"id\": \"10000000-0000-4000-8000-000000000001\",\n    \"name\": \"Main Lobby East\",\n    \"floor\": \"Floor 1\",\n    \"qr_token\": \"cpm_dev_f1_main_lobby_8f4c2a1d9e7b3056\",\n    \"is_active\": true,\n    \"created_at\": \"2026-12-17T10:00:00.000Z\",\n    \"updated_at\": \"2026-12-17T10:05:00.000Z\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Regenerate Room QR Token (Admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "const body = pm.response.json();",
+                  "pm.test('Returns regenerated qr_token', function () {",
+                  "  pm.expect(body.room).to.be.an('object');",
+                  "  pm.expect(body.room.qr_token).to.be.a('string').and.not.empty;",
+                  "});",
+                  "if (body.room && body.room.qr_token) {",
+                  "  pm.collectionVariables.set('roomQrToken', body.room.qr_token);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"regenerateQr\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/rooms/{{roomId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "rooms", "{{roomId}}"]
+            },
+            "description": "Admin-only. Explicitly rotates a room's `qr_token` via `regenerateQr: true` and saves the new token to `{{roomQrToken}}`."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"regenerateQr\": true\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/rooms/{{roomId}}",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "rooms", "{{roomId}}"]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"room\": {\n    \"id\": \"10000000-0000-4000-8000-000000000001\",\n    \"name\": \"Main Lobby East\",\n    \"floor\": \"Floor 1\",\n    \"qr_token\": \"a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718\",\n    \"is_active\": true,\n    \"created_at\": \"2026-12-17T10:00:00.000Z\",\n    \"updated_at\": \"2026-12-17T10:10:00.000Z\"\n  }\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Schedules",
+      "description": "Admin-only cleaning schedule listing, creation, updates, soft deactivation, and permanent deletion.",
+      "item": [
+        {
+          "name": "List Room Schedules (Admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "const body = pm.response.json();",
+                  "pm.test('Returns paginated room schedules', function () {",
+                  "  pm.expect(body.data).to.be.an('array');",
+                  "  pm.expect(body.pagination).to.be.an('object');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/rooms/{{roomId}}/schedules?page=1&limit=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "rooms", "{{roomId}}", "schedules"],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                },
+                {
+                  "key": "is_active",
+                  "value": "true",
+                  "disabled": true
+                },
+                {
+                  "key": "assigned_to",
+                  "value": "{{staffUserId}}",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Admin-only. Lists existing cleaning schedules (active and inactive) for a room with assigned staff details and pagination."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/rooms/{{roomId}}/schedules?page=1&limit=20",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "rooms", "{{roomId}}", "schedules"],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "1"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "20"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"data\": [\n    {\n      \"id\": \"20000000-0000-4000-8000-000000000001\",\n      \"room_id\": \"10000000-0000-4000-8000-000000000001\",\n      \"assigned_to\": \"11111111-1111-4111-8111-111111111111\",\n      \"frequency\": \"daily\",\n      \"window_start\": \"08:00:00\",\n      \"window_end\": \"09:00:00\",\n      \"start_date\": \"2026-12-01\",\n      \"is_active\": true,\n      \"created_at\": \"2026-12-17T10:00:00.000Z\",\n      \"updated_at\": \"2026-12-17T10:00:00.000Z\",\n      \"assigned_staff\": {\n        \"id\": \"11111111-1111-4111-8111-111111111111\",\n        \"name\": \"Omar Khaled\",\n        \"email\": \"staff1@orderking.local\",\n        \"role\": \"staff\"\n      }\n    }\n  ],\n  \"pagination\": {\n    \"page\": 1,\n    \"limit\": 20,\n    \"total\": 1,\n    \"totalPages\": 1\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Create Room Schedule (Admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 201', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "});",
+                  "const body = pm.response.json();",
+                  "pm.test('Returns created schedule', function () {",
+                  "  pm.expect(body.schedule).to.be.an('object');",
+                  "  pm.expect(body.schedule.id).to.be.a('string');",
+                  "  pm.expect(body.schedule.is_active).to.eql(true);",
+                  "});",
+                  "if (body.schedule && body.schedule.id) {",
+                  "  pm.collectionVariables.set('scheduleId', body.schedule.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"assigned_to\": \"{{staffUserId}}\",\n  \"frequency\": \"daily\",\n  \"window_start\": \"18:00\",\n  \"window_end\": \"19:00\",\n  \"start_date\": \"2026-12-17\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/rooms/{{roomId}}/schedules",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "rooms", "{{roomId}}", "schedules"]
+            },
+            "description": "Admin-only. Creates an active cleaning schedule for an active room assigned to a `staff` user (`assigned_to`). Supported frequencies: `daily`, `weekdays`, `weekends`, `weekly`, `biweekly`, `monthly`. `start_date` is optional (defaults to today in `APP_TIMEZONE`). Run `Auth > Login (Staff)` once to populate `{{staffUserId}}`, then `Auth > Login (Admin)` before calling."
+          },
+          "response": [
+            {
+              "name": "201 Created",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"assigned_to\": \"11111111-1111-4111-8111-111111111111\",\n  \"frequency\": \"daily\",\n  \"window_start\": \"18:00\",\n  \"window_end\": \"19:00\",\n  \"start_date\": \"2026-12-17\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/rooms/{{roomId}}/schedules",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "rooms", "{{roomId}}", "schedules"]
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"schedule\": {\n    \"id\": \"20000000-0000-4000-8000-000000000099\",\n    \"room_id\": \"10000000-0000-4000-8000-000000000001\",\n    \"assigned_to\": \"11111111-1111-4111-8111-111111111111\",\n    \"frequency\": \"daily\",\n    \"window_start\": \"18:00:00\",\n    \"window_end\": \"19:00:00\",\n    \"start_date\": \"2026-12-17\",\n    \"is_active\": true,\n    \"created_at\": \"2026-12-17T10:00:00.000Z\",\n    \"updated_at\": \"2026-12-17T10:00:00.000Z\"\n  }\n}"
+            },
+            {
+              "name": "409 Conflict (Overlapping Schedule)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"assigned_to\": \"11111111-1111-4111-8111-111111111111\",\n  \"frequency\": \"daily\",\n  \"window_start\": \"07:30\",\n  \"window_end\": \"08:30\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/rooms/{{roomId}}/schedules",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "rooms", "{{roomId}}", "schedules"]
+                }
+              },
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"statusCode\": 409,\n  \"error\": \"Conflict\",\n  \"message\": \"An active overlapping schedule already exists for this room and staff member\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Update Schedule (Admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Returns updated schedule', function () {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.schedule).to.be.an('object');",
+                  "  pm.expect(body.schedule.id).to.be.a('string');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"frequency\": \"weekdays\",\n  \"window_start\": \"18:30\",\n  \"window_end\": \"19:30\",\n  \"is_active\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/schedules/{{scheduleId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "schedules", "{{scheduleId}}"]
+            },
+            "description": "Admin-only. Updates `assigned_to`, `frequency`, `window_start`, `window_end`, `start_date`, and/or `is_active` (soft deactivation via `is_active: false`)."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"frequency\": \"weekdays\",\n  \"window_start\": \"18:30\",\n  \"window_end\": \"19:30\",\n  \"is_active\": true\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/schedules/{{scheduleId}}",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "schedules", "{{scheduleId}}"]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"schedule\": {\n    \"id\": \"20000000-0000-4000-8000-000000000099\",\n    \"room_id\": \"10000000-0000-4000-8000-000000000001\",\n    \"assigned_to\": \"11111111-1111-4111-8111-111111111111\",\n    \"frequency\": \"weekdays\",\n    \"window_start\": \"18:30:00\",\n    \"window_end\": \"19:30:00\",\n    \"start_date\": \"2026-12-17\",\n    \"is_active\": true,\n    \"created_at\": \"2026-12-17T10:00:00.000Z\",\n    \"updated_at\": \"2026-12-17T10:15:00.000Z\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Delete Schedule (Admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 204', function () {",
+                  "  pm.response.to.have.status(204);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/schedules/{{scheduleId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "schedules", "{{scheduleId}}"]
+            },
+            "description": "Admin-only. Permanently deletes a cleaning schedule by ID and returns `204 No Content`. Use `PATCH` with `is_active: false` instead to retain inactive schedule history."
+          },
+          "response": [
+            {
+              "name": "204 No Content",
+              "originalRequest": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/schedules/{{scheduleId}}",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "schedules", "{{scheduleId}}"]
+                }
+              },
+              "status": "No Content",
+              "code": 204,
+              "_postman_previewlanguage": "text",
+              "header": [],
+              "body": ""
+            },
+            {
+              "name": "404 Not Found",
+              "originalRequest": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/schedules/{{scheduleId}}",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "schedules", "{{scheduleId}}"]
+                }
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"statusCode\": 404,\n  \"error\": \"Not Found\",\n  \"message\": \"Cleaning schedule not found\"\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Scans",
+      "description": "Staff-only QR scan confirmation, offline batch sync, photo proof upload, and personal scan history.",
+      "item": [
+        {
+          "name": "Confirm QR Scan (Staff)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 201 (new) or 200 (idempotent duplicate)', function () {",
+                  "  pm.expect([200, 201]).to.include(pm.response.code);",
+                  "});",
+                  "const body = pm.response.json();",
+                  "pm.test('Returns scan with room summary and duplicate flag', function () {",
+                  "  pm.expect(body.scan).to.be.an('object');",
+                  "  pm.expect(body.scan.id).to.be.a('string');",
+                  "  pm.expect(body.scan.room).to.be.an('object');",
+                  "  pm.expect(body.scan.room).to.not.have.property('qr_token');",
+                  "  pm.expect(body.duplicate).to.be.a('boolean');",
+                  "});",
+                  "if (body.scan && body.scan.id) {",
+                  "  pm.collectionVariables.set('scanId', body.scan.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"scan_id\": \"{{$guid}}\",\n  \"qr_token\": \"{{roomQrToken}}\",\n  \"scanned_at\": \"{{$isoTimestamp}}\",\n  \"checklist\": {\n    \"floors_mopped\": true,\n    \"surfaces_sanitized\": true,\n    \"trash_emptied\": true,\n    \"notes\": \"Completed on schedule\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/scans",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "scans"]
+            },
+            "description": "Staff-only. Records a QR cleaning scan atomically with a hash-chained `audit_log` entry. Returns `201 Created` (`duplicate: false`) for a new `scan_id`, or `200 OK` (`duplicate: true`) on idempotent retry by the same user for the same room. Saves `scan.id` to `{{scanId}}`. Run `Auth > Login (Staff)` first."
+          },
+          "response": [
+            {
+              "name": "201 Created",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"scan_id\": \"550e8400-e29b-41d4-a716-446655440000\",\n  \"qr_token\": \"cpm_dev_f1_main_lobby_8f4c2a1d9e7b3056\",\n  \"scanned_at\": \"2026-12-17T10:00:00.000Z\",\n  \"checklist\": {\n    \"floors_mopped\": true,\n    \"surfaces_sanitized\": true,\n    \"trash_emptied\": true\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/scans",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "scans"]
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"scan\": {\n    \"id\": \"550e8400-e29b-41d4-a716-446655440000\",\n    \"room_id\": \"10000000-0000-4000-8000-000000000001\",\n    \"user_id\": \"11111111-1111-4111-8111-111111111111\",\n    \"scanned_at\": \"2026-12-17T10:00:00.000Z\",\n    \"synced_at\": \"2026-12-17T10:00:01.000Z\",\n    \"checklist\": {\n      \"floors_mopped\": true,\n      \"surfaces_sanitized\": true,\n      \"trash_emptied\": true\n    },\n    \"photo_url\": null,\n    \"created_at\": \"2026-12-17T10:00:01.000Z\",\n    \"room\": {\n      \"id\": \"10000000-0000-4000-8000-000000000001\",\n      \"name\": \"Main Lobby\",\n      \"floor\": \"Floor 1\",\n      \"is_active\": true\n    }\n  },\n  \"duplicate\": false\n}"
+            }
+          ]
+        },
+        {
+          "name": "Batch Sync Offline Scans (Staff)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Returns batch summary and per-item results', function () {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.summary).to.be.an('object');",
+                  "  pm.expect(body.summary.total).to.be.a('number');",
+                  "  pm.expect(body.results).to.be.an('array');",
+                  "  pm.expect(body.results.length).to.eql(body.summary.total);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"scans\": [\n    {\n      \"scan_id\": \"{{$guid}}\",\n      \"qr_token\": \"{{roomQrToken}}\",\n      \"scanned_at\": \"{{$isoTimestamp}}\",\n      \"checklist\": {\n        \"floors_mopped\": true,\n        \"trash_emptied\": true\n      }\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/scans/sync",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "scans", "sync"]
+            },
+            "description": "Staff-only. Processes 1–100 offline scans independently in a single batch and returns `{ summary, results }` with per-item `synced`, `duplicate`, or `failed` status. Run `Auth > Login (Staff)` first."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"scans\": [\n    {\n      \"scan_id\": \"550e8400-e29b-41d4-a716-446655440001\",\n      \"qr_token\": \"cpm_dev_f1_main_lobby_8f4c2a1d9e7b3056\",\n      \"scanned_at\": \"2026-12-17T09:50:00.000Z\",\n      \"checklist\": {\n        \"floors_mopped\": true,\n        \"trash_emptied\": true\n      }\n    }\n  ]\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/scans/sync",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "scans", "sync"]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"summary\": {\n    \"total\": 1,\n    \"synced\": 1,\n    \"duplicate\": 0,\n    \"failed\": 0\n  },\n  \"results\": [\n    {\n      \"index\": 0,\n      \"scan_id\": \"550e8400-e29b-41d4-a716-446655440001\",\n      \"status\": \"synced\",\n      \"scan\": {\n        \"id\": \"550e8400-e29b-41d4-a716-446655440001\",\n        \"room_id\": \"10000000-0000-4000-8000-000000000001\",\n        \"user_id\": \"11111111-1111-4111-8111-111111111111\",\n        \"scanned_at\": \"2026-12-17T09:50:00.000Z\",\n        \"synced_at\": \"2026-12-17T10:00:01.000Z\",\n        \"checklist\": {\n          \"floors_mopped\": true,\n          \"trash_emptied\": true\n        },\n        \"photo_url\": null,\n        \"created_at\": \"2026-12-17T10:00:01.000Z\",\n        \"room\": {\n          \"id\": \"10000000-0000-4000-8000-000000000001\",\n          \"name\": \"Main Lobby\",\n          \"floor\": \"Floor 1\",\n          \"is_active\": true\n        }\n      }\n    }\n  ]\n}"
+            }
+          ]
+        },
+        {
+          "name": "Upload Scan Photo (Staff)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Returns updated scan and storage_path', function () {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.scan).to.be.an('object');",
+                  "  pm.expect(body.scan.photo_url).to.be.a('string').and.not.empty;",
+                  "  pm.expect(body.storage_path).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "photo",
+                  "type": "file",
+                  "src": []
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/scans/{{scanId}}/photo",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "scans", "{{scanId}}", "photo"]
+            },
+            "description": "Staff-only. Uploads photo proof (`image/jpeg`, `image/png`, or `image/webp`, max 5 MB) for a scan owned by the authenticated staff member. Accepts `multipart/form-data` (`photo` or `file` field) or direct binary image body. Select a local image file in the `photo` form-data row before sending."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  }
+                ],
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    {
+                      "key": "photo",
+                      "type": "file",
+                      "src": "proof.jpg"
+                    }
+                  ]
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/scans/{{scanId}}/photo",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "scans", "{{scanId}}", "photo"]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"scan\": {\n    \"id\": \"550e8400-e29b-41d4-a716-446655440000\",\n    \"room_id\": \"10000000-0000-4000-8000-000000000001\",\n    \"user_id\": \"11111111-1111-4111-8111-111111111111\",\n    \"scanned_at\": \"2026-12-17T10:00:00.000Z\",\n    \"synced_at\": \"2026-12-17T10:00:01.000Z\",\n    \"checklist\": {\n      \"floors_mopped\": true,\n      \"surfaces_sanitized\": true,\n      \"trash_emptied\": true\n    },\n    \"photo_url\": \"https://project.supabase.co/storage/v1/object/public/scan-proofs/11111111-1111-4111-8111-111111111111/550e8400-e29b-41d4-a716-446655440000.jpg\",\n    \"created_at\": \"2026-12-17T10:00:01.000Z\"\n  },\n  \"storage_path\": \"11111111-1111-4111-8111-111111111111/550e8400-e29b-41d4-a716-446655440000.jpg\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Get My Scans (Staff)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Returns paginated scan history with room summary', function () {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.data).to.be.an('array');",
+                  "  pm.expect(body.pagination).to.be.an('object');",
+                  "  body.data.forEach(function (scan) {",
+                  "    pm.expect(scan.room).to.be.an('object');",
+                  "    pm.expect(scan.room).to.not.have.property('qr_token');",
+                  "  });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/scans/my?page=1&limit=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "scans", "my"],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                },
+                {
+                  "key": "room_id",
+                  "value": "{{roomId}}",
+                  "disabled": true
+                },
+                {
+                  "key": "from",
+                  "value": "2026-12-10",
+                  "disabled": true
+                },
+                {
+                  "key": "to",
+                  "value": "2026-12-17",
+                  "disabled": true
+                },
+                {
+                  "key": "has_photo",
+                  "value": "true",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Staff-only. Lists authenticated staff member's own scan history ordered by `scanned_at` descending. Optional filters: `room_id` (UUID), `from` / `to` (`YYYY-MM-DD` or ISO-8601 timestamp with offset), `has_photo` (`true` | `false`). Run `Auth > Login (Staff)` first."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/scans/my?page=1&limit=20",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "scans", "my"],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "1"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "20"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"data\": [\n    {\n      \"id\": \"30000000-0000-4000-8000-000000000001\",\n      \"room_id\": \"10000000-0000-4000-8000-000000000001\",\n      \"user_id\": \"11111111-1111-4111-8111-111111111111\",\n      \"scanned_at\": \"2026-12-16T07:20:00.000Z\",\n      \"synced_at\": \"2026-12-16T07:22:00.000Z\",\n      \"checklist\": {\n        \"floors_mopped\": true,\n        \"surfaces_sanitized\": true,\n        \"trash_emptied\": true,\n        \"glass_wiped\": true\n      },\n      \"photo_url\": \"https://storage.local/scans/main-lobby-sample.jpg\",\n      \"created_at\": \"2026-12-16T07:22:00.000Z\",\n      \"room\": {\n        \"id\": \"10000000-0000-4000-8000-000000000001\",\n        \"name\": \"Main Lobby\",\n        \"floor\": \"Floor 1\",\n        \"is_active\": true\n      }\n    }\n  ],\n  \"pagination\": {\n    \"page\": 1,\n    \"limit\": 20,\n    \"total\": 1,\n    \"totalPages\": 1\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Get All Scans (Admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Returns paginated scans with room, staff, and status', function () {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.data).to.be.an('array');",
+                  "  pm.expect(body.pagination).to.be.an('object');",
+                  "  body.data.forEach(function (scan) {",
+                  "    pm.expect(scan.status).to.eql('completed');",
+                  "    pm.expect(scan.room).to.be.an('object');",
+                  "    pm.expect(scan.staff).to.be.an('object');",
+                  "  });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/scans?page=1&limit=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "scans"],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                },
+                {
+                  "key": "room_id",
+                  "value": "{{roomId}}",
+                  "disabled": true
+                },
+                {
+                  "key": "staff_id",
+                  "value": "{{staffUserId}}",
+                  "disabled": true
+                },
+                {
+                  "key": "from",
+                  "value": "2026-12-01",
+                  "disabled": true
+                },
+                {
+                  "key": "to",
+                  "value": "2026-12-17",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Admin-only. Lists all scans sorted newest first with pagination and optional `room_id`, `staff_id`, `from`, `to` filters. Run `Auth > Login (Admin)` first."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Reports",
+      "description": "Admin-only compliance reports: schedule-based overdue/missed detection and server-side CSV/PDF proof exports.",
+      "item": [
+        {
+          "name": "Get Overdue Cleaning Report (Admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Returns overdue/missed report with summary and filters', function () {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.data).to.be.an('array');",
+                  "  pm.expect(body.summary).to.be.an('object');",
+                  "  pm.expect(body.filters).to.be.an('object');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/reports/overdue?from=2026-12-01&to=2026-12-17",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "reports", "overdue"],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "2026-12-01"
+                },
+                {
+                  "key": "to",
+                  "value": "2026-12-17"
+                },
+                {
+                  "key": "room_id",
+                  "value": "{{roomId}}",
+                  "disabled": true
+                },
+                {
+                  "key": "staff_id",
+                  "value": "{{staffUserId}}",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Admin-only. Schedule-based overdue (`today` past `window_end`) and missed (past day without scan) cleaning report across all supported frequencies. Run `Auth > Login (Admin)` first."
+          },
+          "response": []
+        },
+        {
+          "name": "Export Proof Report - CSV (Admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Returns UTF-8 CSV attachment', function () {",
+                  "  pm.expect(pm.response.headers.get('Content-Type')).to.include('text/csv');",
+                  "  pm.expect(pm.response.headers.get('Content-Disposition')).to.include('.csv');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/csv"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/reports/proof?from=2026-12-01&to=2026-12-17&format=csv",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "reports", "proof"],
+              "query": [
+                {
+                  "key": "room_id",
+                  "value": "{{roomId}}",
+                  "disabled": true
+                },
+                {
+                  "key": "from",
+                  "value": "2026-12-01"
+                },
+                {
+                  "key": "to",
+                  "value": "2026-12-17"
+                },
+                {
+                  "key": "format",
+                  "value": "csv"
+                }
+              ]
+            },
+            "description": "Admin-only. Generates UTF-8 CSV proof report with room, staff, scan ID, timestamps, schedule info, and proof photo URL. Run `Auth > Login (Admin)` first."
+          },
+          "response": []
+        },
+        {
+          "name": "Export Proof Report - PDF (Admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Returns PDF attachment', function () {",
+                  "  pm.expect(pm.response.headers.get('Content-Type')).to.include('application/pdf');",
+                  "  pm.expect(pm.response.headers.get('Content-Disposition')).to.include('.pdf');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/pdf"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/reports/proof?from=2026-12-01&to=2026-12-17&format=pdf",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "reports", "proof"],
+              "query": [
+                {
+                  "key": "room_id",
+                  "value": "{{roomId}}",
+                  "disabled": true
+                },
+                {
+                  "key": "from",
+                  "value": "2026-12-01"
+                },
+                {
+                  "key": "to",
+                  "value": "2026-12-17"
+                },
+                {
+                  "key": "format",
+                  "value": "pdf"
+                }
+              ]
+            },
+            "description": "Admin-only. Generates multi-page PDF proof report with generation date, applied filters, room/staff/scan/schedule details, and proof photo URLs. Run `Auth > Login (Admin)` first."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Audit",
+      "description": "Admin-only read-only hash-chain verification for public.audit_log.",
+      "item": [
+        {
+          "name": "Verify Audit Hash Chain (Admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Returns hash-chain verification summary', function () {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.valid).to.be.a('boolean');",
+                  "  pm.expect(body.total_records).to.be.a('number');",
+                  "  pm.expect(body.verified_records).to.be.a('number');",
+                  "  pm.expect(body.verified_at).to.be.a('string');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/audit/verify",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "audit", "verify"]
+            },
+            "description": "Admin-only. Read-only SHA-256 hash-chain verification over all `audit_log` entries in chronological order. Reports first detected failure if tampered. Run `Auth > Login (Admin)` first."
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}
